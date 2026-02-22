@@ -1,20 +1,25 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import test from "node:test";
 
 const execFileAsync = promisify(execFile);
 const cliPath = "dist/src/index.js";
 
-test("help output succeeds", async () => {
+export async function runCliTests() {
+  await testHelp();
+  await testValidate();
+  await testDiff();
+}
+
+async function testHelp() {
   const { stdout } = await execFileAsync(process.execPath, [cliPath, "--help"], {
     cwd: process.cwd(),
   });
 
   assert.match(stdout, /json-toolkit format <file>/);
-});
+}
 
-test("validate succeeds on valid json", async () => {
+async function testValidate() {
   const { stdout } = await execFileAsync(
     process.execPath,
     [cliPath, "validate", "tests/fixtures/valid.json"],
@@ -22,9 +27,9 @@ test("validate succeeds on valid json", async () => {
   );
 
   assert.match(stdout, /Valid JSON/);
-});
+}
 
-test("diff reports changed fields", async () => {
+async function testDiff() {
   const { stdout } = await execFileAsync(
     process.execPath,
     [cliPath, "diff", "tests/fixtures/left.json", "tests/fixtures/right.json"],
@@ -33,4 +38,4 @@ test("diff reports changed fields", async () => {
 
   assert.match(stdout, /root.status/);
   assert.match(stdout, /root.metrics.users/);
-});
+}

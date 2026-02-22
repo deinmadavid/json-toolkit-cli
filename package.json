@@ -9,7 +9,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "dev": "node --experimental-strip-types src/index.ts",
-    "test": "npm run build && node --test dist/tests/**/*.test.js"
+    "test": "npm run build && node dist/tests/run-tests.js"
   },
   "devDependencies": {
     "@types/node": "^24.7.2",
