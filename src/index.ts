@@ -2,13 +2,18 @@
 
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 
 const [, , command, ...args] = process.argv;
 
-function printHelp() {
-  console.log(`json-toolkit format <file>
+export function getHelpText() {
+  return `json-toolkit format <file>
 json-toolkit validate <file>
-json-toolkit diff <left> <right>`);
+json-toolkit diff <left> <right>`;
+}
+
+function printHelp() {
+  console.log(getHelpText());
 }
 
 async function parseJsonFile(filePath: string) {
@@ -43,14 +48,16 @@ function collectDiff(left: unknown, right: unknown, trail = "root"): string[] {
   return [`${trail}: ${JSON.stringify(left)} -> ${JSON.stringify(right)}`];
 }
 
-async function run() {
-  if (!command || command === "help" || command === "--help") {
+export async function runCommand(selectedCommand?: string, selectedArgs: string[] = []) {
+  const activeCommand = selectedCommand;
+
+  if (!activeCommand || activeCommand === "help" || activeCommand === "--help") {
     printHelp();
     return;
   }
 
-  if (command === "format") {
-    const filePath = args[0];
+  if (activeCommand === "format") {
+    const filePath = selectedArgs[0];
 
     if (!filePath) {
       throw new Error("format requires a file path");
@@ -61,8 +68,8 @@ async function run() {
     return;
   }
 
-  if (command === "validate") {
-    const filePath = args[0];
+  if (activeCommand === "validate") {
+    const filePath = selectedArgs[0];
 
     if (!filePath) {
       throw new Error("validate requires a file path");
@@ -73,8 +80,8 @@ async function run() {
     return;
   }
 
-  if (command === "diff") {
-    const [leftPath, rightPath] = args;
+  if (activeCommand === "diff") {
+    const [leftPath, rightPath] = selectedArgs;
 
     if (!leftPath || !rightPath) {
       throw new Error("diff requires two file paths");
@@ -95,11 +102,13 @@ async function run() {
     return;
   }
 
-  throw new Error(`Unknown command: ${command}`);
+  throw new Error(`Unknown command: ${activeCommand}`);
 }
 
-run().catch((error: unknown) => {
-  const message = error instanceof Error ? error.message : "Unexpected CLI failure";
-  console.error(message);
-  process.exit(1);
-});
+if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+  runCommand(command, args).catch((error: unknown) => {
+    const message = error instanceof Error ? error.message : "Unexpected CLI failure";
+    console.error(message);
+    process.exit(1);
+  });
+}

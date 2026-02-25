@@ -1,9 +1,5 @@
 import assert from "node:assert/strict";
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
-
-const execFileAsync = promisify(execFile);
-const cliPath = "dist/src/index.js";
+import { getHelpText, runCommand } from "../src/index.js";
 
 export async function runCliTests() {
   await testHelp();
@@ -12,30 +8,41 @@ export async function runCliTests() {
 }
 
 async function testHelp() {
-  const { stdout } = await execFileAsync(process.execPath, [cliPath, "--help"], {
-    cwd: process.cwd(),
-  });
-
-  assert.match(stdout, /json-toolkit format <file>/);
+  assert.match(getHelpText(), /json-toolkit format <file>/);
 }
 
 async function testValidate() {
-  const { stdout } = await execFileAsync(
-    process.execPath,
-    [cliPath, "validate", "tests/fixtures/valid.json"],
-    { cwd: process.cwd() },
-  );
+  const messages: string[] = [];
+  const originalLog = console.log;
 
-  assert.match(stdout, /Valid JSON/);
+  console.log = (message?: unknown) => {
+    messages.push(String(message ?? ""));
+  };
+
+  try {
+    await runCommand("validate", ["tests/fixtures/valid.json"]);
+  } finally {
+    console.log = originalLog;
+  }
+
+  assert.match(messages.join("\n"), /Valid JSON/);
 }
 
 async function testDiff() {
-  const { stdout } = await execFileAsync(
-    process.execPath,
-    [cliPath, "diff", "tests/fixtures/left.json", "tests/fixtures/right.json"],
-    { cwd: process.cwd() },
-  );
+  const messages: string[] = [];
+  const originalLog = console.log;
 
-  assert.match(stdout, /root.status/);
-  assert.match(stdout, /root.metrics.users/);
+  console.log = (message?: unknown) => {
+    messages.push(String(message ?? ""));
+  };
+
+  try {
+    await runCommand("diff", ["tests/fixtures/left.json", "tests/fixtures/right.json"]);
+  } finally {
+    console.log = originalLog;
+  }
+
+  const output = messages.join("\n");
+  assert.match(output, /root.status/);
+  assert.match(output, /root.metrics.users/);
 }
